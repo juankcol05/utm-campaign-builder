@@ -8,6 +8,8 @@ const SHEET_TAB = 'Bitácora UTMs';
 const HEADER_COUNT = 12;
 
 function doGet() {
+  // La implementación unificada se usa bajo la cuenta institucional de Marketing.
+  if (typeof dashAuthorize_ === 'function') dashAuthorize_();
   // HTMLService ejecuta la aplicacion en Google, sin solicitudes cross-origin desde GitHub.
   const page = HtmlService.createTemplateFromFile('Index');
   page.sheetUrl = 'https://docs.google.com/spreadsheets/d/' + SHEET_ID + '/edit';
@@ -149,4 +151,25 @@ function deleteUtm(id) {
 
 function clearAllUtms() {
   throw new Error('La eliminación masiva está deshabilitada en la aplicación pública.');
+}
+
+/**
+ * Preflight no destructivo: confirma la lectura centralizada y GA4.
+ * No crea UTMs ni escribe en Google Sheets.
+ */
+function verificarAplicacionUnificada() {
+  dashAuthorize_();
+  const sheet=sheet_();
+  const inventoryCount=Math.max(0,sheet.getLastRow()-1);
+  const report=getAnalyticsDashboard(7,false);
+  const result={
+    conectado:true,
+    totalBitacora:inventoryCount,
+    totalAnalitica:report.kpis.total,
+    coincidenciasCompartidas:report.kpis.ambiguous,
+    accesoGA4:true,
+    sinEscrituraDePrueba:true
+  };
+  console.log(JSON.stringify(result));
+  return result;
 }

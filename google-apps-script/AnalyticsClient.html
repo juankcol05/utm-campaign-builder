@@ -1,0 +1,176 @@
+<script>
+(() => {
+  "use strict";
+  const $ga=id=>document.getElementById(id);
+  const palette=["#1f5eff","#00a58e","#de9335","#9c65c1","#d65e77","#258eae","#6f9938","#ab6549","#607ab1","#82708e"];
+  const fmt=n=>Number(n||0).toLocaleString("es-DO");
+  const escapeHtml=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  let data=null, filtered=[], checked=new Set(), page=1, request=0, loading=false;
+  function reportApi(days){
+    return new Promise((resolve,reject)=>{
+      google.script.run.withSuccessHandler(resolve).withFailureHandler(reject).getAnalyticsDashboard(days,false);
+    });
+  }
+  async function reload(){
+    if(loading)return;
+    loading=true;
+    const current=++request;
+    $ga("gaRefresh").disabled=true;
+    $ga("gaError").hidden=true;
+    $ga("gaStatus").textContent="Actualizando GA4 y bitácora…";
+    try {
+      const result=await reportApi(Number($ga("gaPeriod").value));
+      if(current!==request)return;
+      data=result;
+      refreshOptions("gaSource","source","Todas");
+      refreshOptions("gaMedium","medium","Todos");
+      const top=result.records.filter(r=>r.status!=="ambigua"&&r.sessions>0).sort((a,b)=>b.sessions-a.sessions);
+      checked=new Set(top.slice(0,5).map(x=>x.id));
+      page=1;
+      $ga("gaContent").hidden=false;
+      $ga("gaStatus").textContent="Consulta directa · "+new Date(result.generatedAt).toLocaleString("es-DO")+" · "+result.kpis.total+" UTMs en la bitácora";
+      redraw();
+    }catch(e){
+      $ga("gaError").hidden=false;
+      $ga("gaError").textContent="No fue posible consultar Analytics: "+(e.message||e)+". El generador y la bitácora continúan funcionando.";
+      $ga("gaStatus").textContent="Última consulta sin completar.";
+    }finally{
+      loading=false;
+      $ga("gaRefresh").disabled=false;
+    }
+  }
+  function refreshOptions(id,key,placeholder){
+    const select=$ga(id),old=select.value;
+    const values=[...new Set(data.records.map(r=>r[key]).filter(Boolean))].sort();
+    select.replaceChildren(new Option(placeholder,""));
+    values.forEach(v=>select.add(new Option(v,v)));
+    select.value=values.includes(old)?old:"";
+  }
+  function rowsMatching(){
+    const source=$ga("gaSource").value,medium=$ga("gaMedium").value,q=$ga("gaSearch").value.toLowerCase().trim();
+    return data.records.filter(r=>(!source||r.source===source)&&(!medium||r.medium===medium)&&
+      (!q||[r.number,r.name,r.campaign,r.source,r.content].some(v=>String(v||"").toLowerCase().includes(q))))
+      .sort((a,b)=>(b.sessions??-1)-(a.sessions??-1)||b.number-a.number);
+  }
+  function redraw(){
+    if(!data)return;
+    filtered=rowsMatching();
+    const good=filtered.filter(x=>x.status!=="ambigua");
+    const sessions=good.reduce((n,r)=>n+r.sessions,0);
+    const views=good.reduce((n,r)=>n+r.views,0);
+    const engaged=good.reduce((n,r)=>n+r.engaged,0);
+    $ga("gaSessions").textContent=fmt(sessions);
+    $ga("gaViews").textContent=fmt(views);
+    $ga("gaActive").textContent=fmt(good.filter(x=>x.sessions>0).length)+" / "+filtered.length;
+    $ga("gaRate").textContent=sessions?(100*engaged/sessions).toFixed(1)+" %":"—";
+    drawTop();drawLegend();drawLine();drawTable();
+  }
+  function drawTop(){
+    const top=filtered.filter(x=>x.status!=="ambigua"&&x.sessions>0).slice(0,10);
+    const max=Math.max(1,...top.map(r=>r.sessions));
+    $ga("gaTop").innerHTML=top.length?top.map((r,i)=>
+      '<div class="ga-top-item"><div class="ga-top-row"><span title="'+escapeHtml(r.name||r.campaign)+'">'+
+      (i+1)+'. '+escapeHtml(r.name||r.campaign||("UTM "+r.number))+'</span><strong>'+fmt(r.sessions)+
+      '</strong></div><div class="ga-track"><div style="width:'+(100*r.sessions/max)+'%"></div></div></div>'
+    ).join(""):'<p class="ga-note">No hay sesiones identificables para estos filtros.</p>';
+  }
+  function drawLegend(){
+    const options=filtered.filter(x=>x.status!=="ambigua"&&x.sessions>0).slice(0,20);
+    checked=new Set([...checked].filter(id=>options.some(o=>o.id===id)));
+    $ga("gaLegend").innerHTML=options.map((r,i)=>
+      '<label title="'+escapeHtml(r.name||r.campaign)+'"><input type="checkbox" data-utm="'+escapeHtml(r.id)+'"'+
+      (checked.has(r.id)?' checked':'')+(checked.size>=10&&!checked.has(r.id)?' disabled':'')+
+      '><span class="ga-dot" style="background:'+palette[i%palette.length]+'"></span><span>'+
+      escapeHtml(r.name||r.campaign||("UTM "+r.number))+'</span></label>'
+    ).join("");
+    $ga("gaLegend").querySelectorAll("input").forEach(input=>{
+      input.addEventListener("change",()=>{
+        if(input.checked){
+          if(checked.size>=10){input.checked=false;return;}
+          checked.add(input.dataset.utm);
+        }else checked.delete(input.dataset.utm);
+        drawLegend();drawLine();
+      });
+    });
+  }
+  function drawLine(){
+    const selected=filtered.filter(r=>checked.has(r.id)&&r.status!=="ambigua");
+    const days=[...new Set(selected.flatMap(r=>Object.keys(r.trend||{})))].sort();
+    const svg=$ga("gaLine");
+    if(!days.length){
+      svg.innerHTML='<text x="340" y="125" text-anchor="middle" fill="#6b7280" font-size="14">Selecciona una UTM que tenga sesiones</text>';
+      return;
+    }
+    const max=Math.max(1,...selected.flatMap(r=>days.map(d=>r.trend[d]||0)));
+    const px=i=>55+(days.length===1?270:i*570/(days.length-1));
+    const py=y=>195-160*y/max;
+    let out="";
+    for(let i=0;i<=4;i++){
+      const y=py(max*i/4);
+      out+='<line x1="50" y1="'+y+'" x2="635" y2="'+y+'" stroke="#dfe4ec"/>'+
+        '<text x="43" y="'+(y+4)+'" text-anchor="end" font-size="11" fill="#6b7280">'+Math.round(max*i/4)+'</text>';
+    }
+    [...new Set([0,Math.floor((days.length-1)/2),days.length-1])].forEach(i=>{
+      out+='<text x="'+px(i)+'" y="225" text-anchor="middle" font-size="11" fill="#6b7280">'+
+        escapeHtml(days[i].slice(6,8)+"/"+days[i].slice(4,6))+'</text>';
+    });
+    const options=filtered.filter(x=>x.status!=="ambigua"&&x.sessions>0).slice(0,20);
+    selected.forEach(r=>{
+      const index=options.findIndex(o=>o.id===r.id),color=palette[Math.max(index,0)%palette.length];
+      out+='<polyline points="'+days.map((d,i)=>px(i)+','+py(r.trend[d]||0)).join(" ")+
+        '" stroke="'+color+'" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>';
+    });
+    svg.innerHTML=out;
+  }
+  function drawTable(){
+    const size=40,pages=Math.max(1,Math.ceil(filtered.length/size));
+    page=Math.min(page,pages);
+    const part=filtered.slice((page-1)*size,page*size);
+    $ga("gaRows").innerHTML=part.length?part.map(r=>
+      '<tr><td>'+r.number+'</td><td>'+escapeHtml(r.name||"—")+'</td><td>'+escapeHtml(r.source)+'</td>'+
+      '<td>'+escapeHtml(r.medium)+'</td><td>'+escapeHtml(r.campaign)+'</td>'+
+      '<td class="ga-num">'+(r.sessions==null?"—":fmt(r.sessions))+'</td>'+
+      '<td class="ga-num">'+(r.views==null?"—":fmt(r.views))+'</td>'+
+      '<td class="ga-num">'+(r.users==null?"—":fmt(r.users))+'</td>'+
+      '<td class="ga-num">'+(r.engagementRate==null?"—":(100*r.engagementRate).toFixed(1)+" %")+'</td>'+
+      '<td><span class="ga-pill '+(r.status==="actividad"?"ga-good":r.status==="ambigua"?"ga-warning":"")+'">'+
+      (r.status==="actividad"?"Con tráfico":r.status==="ambigua"?"Coincidencia compartida":"Sin registro")+
+      '</span></td></tr>').join(""):'<tr><td colspan="10">No hay registros para estos filtros.</td></tr>';
+    $ga("gaCount").textContent=filtered.length?"Mostrando "+((page-1)*size+1)+"–"+Math.min(page*size,filtered.length)+" de "+filtered.length:"Sin registros";
+    const pager=$ga("gaPager");pager.replaceChildren();
+    const add=(label,target,disabled,current)=>{
+      const b=document.createElement("button");b.className="button secondary mini"+(current?" history-page-current":"");
+      b.textContent=label;b.type="button";b.disabled=disabled;
+      b.addEventListener("click",()=>{page=target;drawTable();});
+      pager.appendChild(b);
+    };
+    if(pages>1){add("Anterior",page-1,page===1);for(let p=Math.max(1,page-2);p<=Math.min(pages,page+2);p++)add(String(p),p,false,p===page);add("Siguiente",page+1,page===pages);}
+  }
+  function exportCSV(){
+    if(!data)return;
+    const headings=["Consecutivo","Nombre","Fuente","Medio","Campaña","Contenido","Sesiones","Vistas","Usuarios activos","Tasa de interacción","Estado"];
+    const records=filtered.map(r=>[r.number,r.name,r.source,r.medium,r.campaign,r.content,r.sessions??"",r.views??"",r.users??"",r.engagementRate??"",r.status]);
+    const clean=v=>{const str=String(v??"");const safe=/^\s*[=+@-]/.test(str)?"'"+str:str;return '"'+safe.replaceAll('"','""')+'"';};
+    const csv="\ufeff"+[headings,...records].map(r=>r.map(clean).join(";")).join("\r\n");
+    const url=URL.createObjectURL(new Blob([csv],{type:"text/csv;charset=utf-8"}));
+    const a=document.createElement("a");a.href=url;a.download="analitica_utms_banfondesa_"+new Date().toISOString().slice(0,10)+".csv";a.click();
+    setTimeout(()=>URL.revokeObjectURL(url),5000);
+  }
+  $ga("gaRefresh").addEventListener("click",reload);
+  $ga("gaPeriod").addEventListener("change",reload);
+  for(const id of ["gaSource","gaMedium","gaSearch"])$ga(id).addEventListener(id==="gaSearch"?"input":"change",()=>{page=1;redraw();});
+  $ga("gaClear").addEventListener("click",()=>{
+    $ga("gaSource").value="";$ga("gaMedium").value="";$ga("gaSearch").value="";page=1;redraw();
+  });
+  $ga("gaExport").addEventListener("click",exportCSV);
+  // Una única carga al navegar a analítica; cada clic de actualizar consulta APIs en vivo.
+  let initialized=false;
+  const section=$ga("analitica");
+  if(typeof IntersectionObserver!=="undefined"){
+    const observer=new IntersectionObserver(entries=>{
+      if(!initialized&&entries.some(e=>e.isIntersecting)){initialized=true;observer.disconnect();void reload();}
+    },{rootMargin:"280px"});
+    observer.observe(section);
+  }else {initialized=true;void reload();}
+})();
+</script>
