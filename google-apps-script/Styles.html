@@ -181,4 +181,12 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .sync-dot { width: 8px; height: 8px; border-radius: 50%; background: #2e9e66; flex-shrink: 0; }
 @media(max-width: 1050px) { .export-options { grid-template-columns: 1fr; } .export-intro { flex-direction: column; } .sync-indicator { white-space: normal; } }
 @media(max-width: 560px) { .export-actions { grid-template-columns: 1fr; } .export-panel { padding: 16px; } .export-group { padding: 14px; } }
+
+/* Paginación del histórico: conserva botones y paleta existentes. */
+.history-pagination { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
+.history-pagination[hidden] { display: none; }
+.history-page-summary { font-size: .8rem; color: var(--muted); }
+.history-page-buttons { display: flex; flex-wrap: wrap; gap: 7px; }
+.history-page-current { background: var(--accent); color: #fff; }
+.history-page-buttons button:focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 2px; }
 </style>
