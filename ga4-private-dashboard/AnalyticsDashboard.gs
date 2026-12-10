@@ -9,7 +9,6 @@
 const DASH_GA4_PROPERTY = '478353941';
 const DASH_SHEET_ID = '13GH9JD9HgHQOXwFvoKFk9hUvIEbCYLHtRRL3fTxt7eQ';
 const DASH_OWNER = 'marketing.banfondesa@gmail.com';
-const DASH_CACHE_SECONDS = 14400; // 4 horas
 const DASH_MAX_ROWS = 50000;
 
 function dashAuthorize_() {
@@ -143,36 +142,18 @@ function dashAggregate_(inventory,activity,days) {
     disclaimer:'GA4 registra sesiones y vistas, no clics. Datos sujetos a consolidación (24–48 h). Resultados atribuidos únicamente cuando la combinación UTM es única.'};
 }
 /**
- * Consulta autenticada, caché de 4 horas por ventana. `force` solo invalida
- * la caché si hay una acción explícita de actualización.
+ * Consulta siempre en vivo a las APIs (sin CacheService).
+ * Google Analytics puede consolidar las cifras con retraso, aunque
+ * cada actualización haga una solicitud nueva.
  */
 function getAnalyticsDashboard(days,force) {
   dashAuthorize_();
   days=Number(days);
   if([7,30,90].indexOf(days)<0)throw new Error('Período no permitido.');
-  const cache=CacheService.getUserCache();
-  const key='ga4_utm_dashboard_v2_'+days;
-  if(!force){
-    const cached=cache.get(key);
-    if(cached){const result=JSON.parse(cached);result.fromCache=true;return result;}
-  }
-  // Lock reduce consultas simultáneas sin bloquear el generador público.
-  const lock=LockService.getUserLock();
-  lock.waitLock(20000);
-  try{
-    if(!force){
-      const cached=cache.get(key);
-      if(cached){const result=JSON.parse(cached);result.fromCache=true;return result;}
-    }
-    const inventory=dashReadInventory_();
-    const ga4=dashReadGa4_(days);
-    const result=dashAggregate_(inventory,ga4,days);
-    const serialized=JSON.stringify(result);
-    if(serialized.length<95000)cache.put(key,serialized,DASH_CACHE_SECONDS);
-    return result;
-  }finally{lock.releaseLock();}
+  const inventory=dashReadInventory_();
+  const ga4=dashReadGa4_(days);
+  return dashAggregate_(inventory,ga4,days);
 }
-
 /**
  * Prueba previa al despliegue. Solo registra totales, nunca nombres,
  * destinos, parámetros UTM ni tokens.
