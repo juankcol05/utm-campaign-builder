@@ -2,6 +2,42 @@
 const $=id=>document.getElementById(id);
 const form=$("utmForm"),historyBody=$("historyBody");
 let items=[],ready=false,lastItemId=null;
+const HISTORY_PAGE_SIZE=40;
+let historyPage=1;
+function renderPagination(total) {
+ const nav=$("historyPagination");
+ const pageCount=Math.ceil(total/HISTORY_PAGE_SIZE);
+ nav.replaceChildren();
+ nav.hidden=pageCount<=1;
+ if (pageCount<=1) return;
+ const start=(historyPage-1)*HISTORY_PAGE_SIZE+1;
+ const end=Math.min(historyPage*HISTORY_PAGE_SIZE,total);
+ const summary=document.createElement("span");
+ summary.className="history-page-summary";
+ summary.textContent=`Mostrando ${start}–${end} de ${total} UTMs`;
+ nav.appendChild(summary);
+ const controls=document.createElement("div");
+ controls.className="history-page-buttons";
+ function addButton(label,page,disabled=false,current=false){
+   const button=document.createElement("button");
+   button.type="button";button.className="button secondary mini"+(current?" history-page-current":"");
+   button.textContent=label;button.disabled=disabled;
+   if(current)button.setAttribute("aria-current","page");
+   button.addEventListener("click",()=>{
+     historyPage=page;
+     render();
+     // Mantener la vista en el encabezado de la tabla al navegar.
+     $("bitacora").scrollIntoView({block:"start",behavior:"auto"});
+   });
+   controls.appendChild(button);
+ }
+ addButton("Anterior",historyPage-1,historyPage===1);
+ const first=Math.max(1,Math.min(historyPage-2,pageCount-4));
+ const last=Math.min(pageCount,first+4);
+ for(let p=first;p<=last;p++)addButton(String(p),p,false,p===historyPage);
+ addButton("Siguiente",historyPage+1,historyPage===pageCount);
+ nav.appendChild(controls);
+}
 const call=(method,...args)=>new Promise((resolve,reject)=>google.script.run.withSuccessHandler(resolve).withFailureHandler(reject)[method](...args));
 function getItems(){return items;}
 function updateStatus(text){
@@ -87,11 +123,16 @@ function render() {
   renderBarChart("mediumChart", countBy(items, "medium"));
 
   if (!items.length) {
+    historyPage=1;
+    renderPagination(0);
     historyBody.innerHTML = `<tr><td colspan="9" class="empty-cell">No has generado UTMs todavía.</td></tr>`;
     return;
   }
 
-  historyBody.innerHTML = items.map((item, index) => `
+  historyPage=Math.min(Math.max(1,historyPage),Math.ceil(items.length/HISTORY_PAGE_SIZE));
+  renderPagination(items.length);
+  const visibleItems=items.slice((historyPage-1)*HISTORY_PAGE_SIZE,historyPage*HISTORY_PAGE_SIZE);
+  historyBody.innerHTML = visibleItems.map((item, index) => `
     
     <tr>
       <td>${item.consecutive}</td>
@@ -120,7 +161,7 @@ form.addEventListener("submit",async event=>{
  let built;try{built=buildUtm(data);}catch{return alert("Revisa la URL de destino.");}
  const record={id:crypto.randomUUID?crypto.randomUUID():String(Date.now())+"_"+Math.random(),label:(data.label||"").trim(),source:built.params.utm_source,medium:built.params.utm_medium,campaign:built.params.utm_campaign,term:built.params.utm_term,content:built.params.utm_content,destinationUrl:data.url.trim(),generatedUrl:built.url};
  const button=form.querySelector('[type="submit"]');button.disabled=true;
- try{const saved=await call("createUtm",record);lastItemId=saved.id;$("generatedUrl").value=saved.generatedUrl;$("resultBox").classList.remove("hidden");items=[saved,...items.filter(x=>x.id!==saved.id)].sort((x,y)=>y.consecutive-x.consecutive);render();void addShortUrl(saved.id);}
+ try{const saved=await call("createUtm",record);lastItemId=saved.id;$("generatedUrl").value=saved.generatedUrl;$("resultBox").classList.remove("hidden");items=[saved,...items.filter(x=>x.id!==saved.id)].sort((x,y)=>y.consecutive-x.consecutive);historyPage=1;render();void addShortUrl(saved.id);}
  catch(e){alert("No se pudo guardar en Google Sheets: "+(e.message||e));}
  finally{button.disabled=false;}
 });
