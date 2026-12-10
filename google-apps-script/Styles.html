@@ -189,4 +189,19 @@ button:disabled { opacity: .5; cursor: not-allowed; }
 .history-page-buttons { display: flex; flex-wrap: wrap; gap: 7px; }
 .history-page-current { background: var(--accent); color: #fff; }
 .history-page-buttons button:focus-visible { outline: 3px solid var(--accent-soft); outline-offset: 2px; }
+
+/* Sección GA4: solo estilos nuevos, sin reescribir estilos existentes. */
+.topbar-actions{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.analytics-entry{scroll-margin-top:24px}
+.analytics-copy{max-width:900px;color:var(--muted);font-size:.9rem;line-height:1.65}
+.analytics-label{background:var(--accent-soft);color:var(--accent);font-weight:700;font-size:.73rem;border-radius:999px;padding:8px 11px}
+.analytics-entry-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:22px 0}
+.analytics-entry-item{display:flex;flex-direction:column;gap:8px;border:1px solid var(--border);border-radius:12px;padding:16px;background:var(--bg)}
+.analytics-entry-item strong{font-size:.95rem}
+.analytics-entry-item span{font-size:.78rem;color:var(--muted)}
+.analytics-actions{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.analytics-actions .button{display:inline-flex;align-items:center;text-decoration:none}
+.analytics-help{color:var(--muted);font-size:.78rem;line-height:1.5;flex:1;min-width:200px}
+.analytics-actions a[aria-disabled="true"]{opacity:.55;pointer-events:none}
+@media(max-width:680px){.analytics-entry-grid{grid-template-columns:1fr}.analytics-label{white-space:nowrap}}
 </style>

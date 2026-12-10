@@ -14,7 +14,7 @@
       <h1>UTM Campaign Builder <span class="brand-name">Banfondesa · Mercadeo</span></h1>
       <p class="subtitle">Genera URLs con UTMs consistentes y lleva control de tus campañas.</p>
     </div>
-    <a class="button secondary top-export" href="#bitacora">Descargar bitácora</a>
+    <div class="topbar-actions"><a class="button secondary top-export" href="#analitica-ga4">Analítica GA4</a><a class="button secondary top-export" href="#bitacora">Descargar bitácora</a></div>
   </header>
 
   <main class="layout">
@@ -118,6 +118,31 @@
           <h3>UTMs por medio</h3>
           <div id="mediumChart" class="bar-chart empty-state">Aún no hay datos.</div>
         </article>
+      </div>
+    </section>
+
+    <!-- Integración aditiva: nunca reemplazar el generador, resumen ni bitácora. -->
+    <section class="panel full analytics-entry" id="analitica-ga4">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Analítica de resultados</p>
+          <h2>Rendimiento de las UTMs en GA4</h2>
+        </div>
+        <span class="analytics-label">Módulo adicional</span>
+      </div>
+      <p class="analytics-copy">Consulta sesiones, vistas, tasa de interacción, ranking de las diez UTMs principales y evolución diaria. Estos indicadores se obtienen de Google Analytics 4 y no representan clics en los enlaces.</p>
+      <div class="analytics-entry-grid">
+        <div class="analytics-entry-item"><strong>Sesiones y vistas</strong><span>Consultas directas a GA4</span></div>
+        <div class="analytics-entry-item"><strong>Comparación por UTM</strong><span>Gráfica de evolución diaria</span></div>
+        <div class="analytics-entry-item"><strong>Ranking y filtros</strong><span>Fuentes, medios y campañas</span></div>
+      </div>
+      <div class="analytics-actions">
+        <? if (analyticsDashboardUrl) { ?>
+        <a class="button primary" href="<?= analyticsDashboardUrl ?>" target="_blank" rel="noopener noreferrer" id="analyticsDashboardLink">Abrir analítica GA4</a>
+        <? } else { ?>
+        <span class="button secondary analytics-unavailable" aria-label="Analítica GA4 pendiente de configuración">Analítica GA4 pendiente de habilitación</span>
+        <? } ?>
+        <p class="analytics-help">El acceso a los indicadores de GA4 utiliza autenticación independiente. El generador y el histórico siguen disponibles sin cambios.</p>
       </div>
     </section>
 
