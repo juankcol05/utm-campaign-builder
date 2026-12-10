@@ -8,8 +8,9 @@ function renderPagination(total) {
  const nav=$("historyPagination");
  const pageCount=Math.ceil(total/HISTORY_PAGE_SIZE);
  nav.replaceChildren();
- nav.hidden=pageCount<=1;
- if (pageCount<=1) return;
+ // Mostrar estado y navegación aun cuando hay menos de 41 UTMs.
+ nav.hidden=total===0;
+ if (total===0) return;
  const start=(historyPage-1)*HISTORY_PAGE_SIZE+1;
  const end=Math.min(historyPage*HISTORY_PAGE_SIZE,total);
  const summary=document.createElement("span");
