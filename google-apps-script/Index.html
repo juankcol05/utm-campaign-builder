@@ -14,11 +14,11 @@
       <h1>UTM Campaign Builder <span class="brand-name">Banfondesa · Mercadeo</span></h1>
       <p class="subtitle">Genera URLs con UTMs consistentes y lleva control de tus campañas.</p>
     </div>
-    <a class="button secondary top-export" href="#bitacora">Descargar bitácora</a>
+    <div class="unified-nav"><a class="button secondary" href="#generador">Generador</a><a class="button secondary" href="#resumen">Resumen</a><a class="button secondary" href="#analitica">Analítica GA4</a><a class="button secondary" href="#bitacora">Bitácora</a></div>
   </header>
 
   <main class="layout">
-    <section class="panel">
+    <section class="panel" id="generador">
       <div class="section-heading">
         <div>
           <p class="eyebrow">Generador</p>
@@ -93,7 +93,7 @@
       </div>
     </section>
 
-    <section class="panel dashboard">
+    <section class="panel dashboard" id="resumen">
       <div class="section-heading">
         <div>
           <p class="eyebrow">Dashboard</p>
@@ -120,6 +120,8 @@
         </article>
       </div>
     </section>
+
+    <?!= include('AnalyticsPanel'); ?>
 
     <section class="panel full" id="bitacora">
       <div class="section-heading">
@@ -184,5 +186,6 @@
   </footer>
 
   <?!= include('Client'); ?>
+  <?!= include('AnalyticsClient'); ?>
 </body>
 </html>
