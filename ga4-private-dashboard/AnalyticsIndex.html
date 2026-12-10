@@ -52,7 +52,7 @@ td.num{text-align:right;font-variant-numeric:tabular-nums}.table-label{max-width
 <p class="sub">Tráfico atribuido a enlaces del generador · Propiedad GA4 478353941</p></div>
 <div><button id="refresh" type="button">Actualizar datos</button><p class="status" id="syncStatus">Preparando reporte…</p></div>
 </header>
-<div class="banner"><strong>Lectura de datos:</strong> se muestran sesiones registradas por Google Analytics, no clics. Se utilizan días completos y la información puede tardar 24–48 horas en consolidarse. Una UTM sin datos no implica necesariamente que nadie haya visitado la página. El reporte puede almacenarse en caché hasta cuatro horas.</div>
+<div class="banner"><strong>Lectura de datos:</strong> se muestran sesiones registradas por Google Analytics, no clics. Se utilizan días completos y la información puede tardar 24–48 horas en consolidarse. Una UTM sin datos no implica necesariamente que nadie haya visitado la página. Cada actualización consulta directamente GA4 y la bitácora; la información de GA4 puede tener retraso de procesamiento.</div>
 <div id="error" class="error" hidden role="alert"></div>
 <div class="panel">
   <div class="filters">
@@ -131,7 +131,7 @@ async function load(force){
   if(seq!==requestId)return;
   report=result;
   el("dashboard").hidden=false;
-  el("syncStatus").textContent="Datos: "+new Date(result.generatedAt).toLocaleString("es-DO")+(result.fromCache?" · en caché":" · actualizados");
+  el("syncStatus").textContent="Datos: "+new Date(result.generatedAt).toLocaleString("es-DO")+" · consulta directa";
   setOptions("source","source");setOptions("medium","medium");
   const ranking=result.records.filter(x=>x.status!=="ambigua"&&x.sessions>0).sort((a,b)=>b.sessions-a.sessions);
   selected=new Set(ranking.slice(0,5).map(x=>x.id));
