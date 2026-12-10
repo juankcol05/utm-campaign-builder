@@ -172,3 +172,22 @@ function getAnalyticsDashboard(days,force) {
     return result;
   }finally{lock.releaseLock();}
 }
+
+/**
+ * Prueba previa al despliegue. Solo registra totales, nunca nombres,
+ * destinos, parámetros UTM ni tokens.
+ */
+function verificarPanelUTM() {
+  dashAuthorize_();
+  const report=getAnalyticsDashboard(7,false);
+  const summary={
+    correcto:true,
+    propiedad:DASH_GA4_PROPERTY,
+    utms:report.kpis.total,
+    conActividad:report.kpis.active,
+    coincidenciasCompartidas:report.kpis.ambiguous,
+    consulta:'Últimos 7 días completos'
+  };
+  console.log(JSON.stringify(summary));
+  return summary;
+}
