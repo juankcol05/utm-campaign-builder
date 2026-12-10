@@ -14,7 +14,7 @@ function doGet() {
   // Enlace configurable a la aplicación privada. Sin acceso a datos GA4
   // desde el generador público; no incorpora tokens ni métricas en HTML.
   const analyticsLink = PropertiesService.getScriptProperties().getProperty('ANALYTICS_DASHBOARD_URL') || '';
-  page.analyticsDashboardUrl = /^https:\/\/script\\.google\\.com\/macros\/s\/[\w-]+\/exec$/.test(analyticsLink) ? analyticsLink : '';
+  page.analyticsDashboardUrl = analyticsLink.startsWith('https://script.google.com/macros/s/') && analyticsLink.endsWith('/exec') ? analyticsLink : '';
   return page.evaluate().setTitle('UTM Campaign Builder Banfondesa · Mercadeo');
 }
 
