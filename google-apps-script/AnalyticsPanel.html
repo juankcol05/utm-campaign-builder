@@ -1,0 +1,39 @@
+<section class="panel full" id="analitica" aria-labelledby="analyticsTitle">
+  <div class="section-heading">
+    <div><p class="eyebrow">Resultados de campañas · GA4</p><h2 id="analyticsTitle">Analítica de UTMs</h2></div>
+    <button class="button secondary" type="button" id="gaRefresh">Actualizar datos</button>
+  </div>
+  <p class="ga-description">Analiza sesiones, vistas y actividad por UTM. La gráfica muestra resultados de Google Analytics 4, no clics. El inventario se consulta desde la misma bitácora central. Las cifras de GA4 pueden tardar 24–48 horas en consolidarse.</p>
+  <div class="ga-filters">
+    <label>Período <select id="gaPeriod"><option value="7">Últimos 7 días</option><option value="30" selected>Últimos 30 días</option><option value="90">Últimos 90 días</option></select></label>
+    <label>Fuente <select id="gaSource"><option value="">Todas</option></select></label>
+    <label>Medio <select id="gaMedium"><option value="">Todos</option></select></label>
+    <label>Buscar UTM o campaña <input id="gaSearch" type="search" placeholder="Campaña, nombre o número"></label>
+    <button class="button secondary ga-reset" type="button" id="gaClear">Limpiar filtros</button>
+  </div>
+  <p class="ga-status" id="gaStatus" role="status" aria-live="polite">Abre esta sección para consultar las métricas.</p>
+  <div id="gaError" class="ga-error" hidden role="alert"></div>
+  <div id="gaContent" hidden>
+    <div class="ga-kpis">
+      <article class="ga-kpi"><span>Sesiones atribuidas</span><strong id="gaSessions">—</strong></article>
+      <article class="ga-kpi"><span>Vistas de página</span><strong id="gaViews">—</strong></article>
+      <article class="ga-kpi"><span>UTMs con tráfico</span><strong id="gaActive">—</strong></article>
+      <article class="ga-kpi"><span>Tasa de interacción</span><strong id="gaRate">—</strong></article>
+    </div>
+    <div class="ga-visual-grid">
+      <div class="ga-chart-panel">
+        <div class="ga-title"><h3>Evolución diaria de sesiones</h3><span>Hasta 10 UTMs</span></div>
+        <svg id="gaLine" class="ga-line" viewBox="0 0 680 240" role="img" aria-label="Evolución de sesiones por UTM"></svg>
+        <div id="gaLegend" class="ga-legend"></div>
+      </div>
+      <div class="ga-chart-panel"><div class="ga-title"><h3>Top 10 UTMs</h3><span>Por sesiones</span></div><div id="gaTop"></div></div>
+    </div>
+    <div class="ga-title ga-table-title"><h3>Resultados por UTM</h3><button class="button secondary" type="button" id="gaExport">Descargar CSV</button></div>
+    <p class="ga-note">Las coincidencias compartidas se excluyen de los KPI para evitar atribuciones individuales incorrectas. Los usuarios activos por UTM no son sumables como usuarios únicos globales.</p>
+    <div class="table-wrap">
+      <table class="ga-table"><thead><tr><th>N°</th><th>Nombre interno</th><th>Fuente</th><th>Medio</th><th>Campaña</th><th>Sesiones</th><th>Vistas</th><th>Usuarios*</th><th>Interacción</th><th>Estado</th></tr></thead>
+      <tbody id="gaRows"></tbody></table>
+    </div>
+    <div class="ga-pagination"><span id="gaCount"></span><div id="gaPager"></div></div>
+  </div>
+</section>
