@@ -137,7 +137,11 @@
         <div class="analytics-entry-item"><strong>Ranking y filtros</strong><span>Fuentes, medios y campañas</span></div>
       </div>
       <div class="analytics-actions">
+        <? if (analyticsDashboardUrl) { ?>
         <a class="button primary" href="<?= analyticsDashboardUrl ?>" target="_blank" rel="noopener noreferrer" id="analyticsDashboardLink">Abrir analítica GA4</a>
+        <? } else { ?>
+        <span class="button secondary analytics-unavailable" aria-label="Analítica GA4 pendiente de configuración">Analítica GA4 pendiente de habilitación</span>
+        <? } ?>
         <p class="analytics-help">El acceso a los indicadores de GA4 utiliza autenticación independiente. El generador y el histórico siguen disponibles sin cambios.</p>
       </div>
     </section>
