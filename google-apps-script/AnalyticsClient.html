@@ -5,6 +5,7 @@
   const palette=["#1f5eff","#00a58e","#de9335","#9c65c1","#d65e77","#258eae","#6f9938","#ab6549","#607ab1","#82708e"];
   const fmt=n=>Number(n||0).toLocaleString("es-DO");
   const escapeHtml=value=>String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const GA_PAGE_SIZE=30;
   let data=null, filtered=[], checked=new Set(), page=1, request=0, loading=false;
   function reportApi(days){
     return new Promise((resolve,reject)=>{
@@ -123,7 +124,7 @@
     svg.innerHTML=out;
   }
   function drawTable(){
-    const size=40,pages=Math.max(1,Math.ceil(filtered.length/size));
+    const size=GA_PAGE_SIZE,pages=Math.max(1,Math.ceil(filtered.length/size));
     page=Math.min(page,pages);
     const part=filtered.slice((page-1)*size,page*size);
     $ga("gaRows").innerHTML=part.length?part.map(r=>
@@ -140,8 +141,10 @@
     const pager=$ga("gaPager");pager.replaceChildren();
     const add=(label,target,disabled,current)=>{
       const b=document.createElement("button");b.className="button secondary mini"+(current?" history-page-current":"");
+      b.setAttribute("aria-label",current?"Página "+target+" (actual)":(target===page-1?"Página anterior":target===page+1?"Página siguiente":"Ir a página "+target));
+      if(current)b.setAttribute("aria-current","page");
       b.textContent=label;b.type="button";b.disabled=disabled;
-      b.addEventListener("click",()=>{page=target;drawTable();});
+      b.addEventListener("click",()=>{page=target;drawTable();$ga("gaResultsHeading").scrollIntoView({block:"start",behavior:"auto"});});
       pager.appendChild(b);
     };
     if(pages>1){add("Anterior",page-1,page===1);for(let p=Math.max(1,page-2);p<=Math.min(pages,page+2);p++)add(String(p),p,false,p===page);add("Siguiente",page+1,page===pages);}

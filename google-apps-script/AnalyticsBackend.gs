@@ -4,11 +4,19 @@ const DASH_SHEET_ID = '13GH9JD9HgHQOXwFvoKFk9hUvIEbCYLHtRRL3fTxt7eQ';
 const DASH_OWNER = 'marketing.banfondesa@gmail.com';
 const DASH_MAX_ROWS = 50000;
 
+/**
+ * La app web funciona como "Yo" (cuenta propietaria).
+ * Los visitantes NO necesitan una cuenta Google: Google no revela su email.
+ * Solo validamos que la ejecución del servidor use la identidad institucional.
+ *
+ * ADVERTENCIA: si el despliegue concede acceso a "Cualquier persona",
+ * las estadísticas GA4 y la bitácora que presenta la interfaz son públicas
+ * para toda persona con la URL. No desplegar sin autorización institucional.
+ */
 function dashAuthorize_() {
   const effective = String(Session.getEffectiveUser().getEmail() || '').toLowerCase().trim();
-  const active = String(Session.getActiveUser().getEmail() || '').toLowerCase().trim();
-  if (effective !== DASH_OWNER || active !== DASH_OWNER) {
-    throw new Error('Acceso restringido: utiliza la cuenta de Analytics autorizada.');
+  if (effective !== DASH_OWNER) {
+    throw new Error('Esta aplicación debe ejecutarse exclusivamente bajo la cuenta institucional de Marketing.');
   }
 }
 function dashFetchJson_(url, options) {

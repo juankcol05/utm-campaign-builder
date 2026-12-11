@@ -1,48 +1,63 @@
-# BANFONDESA | Aplicación unificada Generador UTM + Analítica GA4
+# BANFONDESA | Generador UTM + Analítica GA4 | Actualización 11-12-2026
 
-**Estado**: implementación terminada en rama aislada y verificada estáticamente. **NO implementada en producción ni probada end-to-end en el entorno real de Marketing.**
+**Estado:** cambio funcional preparado en GitHub. **Sin despliegue en Apps Script ni cambio de la URL oficial** desde esta rama.
 
-## Entregable funcional
-Una única aplicación Apps Script bajo `marketing.banfondesa@gmail.com` que contiene:
+## Alcance exacto
 
-1. Formulario original de generación de UTMs y acortamiento is.gd, sin cambios en su lógica.
-2. Dashboard original de cantidad de UTMs, fuentes, medios y campañas.
-3. Bitácora original centralizada con exportaciones CSV/TXT/Google Sheets y paginación de 40.
-4. NUEVA sección de analítica **inline** dentro de la misma página: KPI de sesiones, vistas, UTMs con sesiones, interacción; evolución diaria con selección de hasta 10; ranking top 10; filtros por rango 7/30/90 días, fuente, medio, búsqueda; tabla paginada; exportación CSV.
-5. Consultas directas a Sheets y GA4; ningún caché de aplicación. Se preserva el refresco de la bitácora cada 30 segundos del cliente original y al volver a la pestaña. Las cifras GA4 pueden tardar 24–48 horas en consolidarse.
+Se preservan siete archivos y cuatro módulos:
+1. Generación de UTMs con URL larga, is.gd, formulario y validaciones originales.
+2. Resumen visual original con UTMs creadas, fuentes, medios y campañas.
+3. Analítica GA4 integrada, con sesiones, vistas, UTMs activas, tasa de interacción, evolución diaria, top 10 y filtros. **Resultados por UTM: 30 filas por página**, con páginas numéricas, anterior/siguiente, scroll al encabezado de resultados y actualización según filtros.
+4. Histórico de URLs originales con exportación a Excel/CSV/TXT y **paginación de 40**, sin cambios.
 
-## Importante: el bloqueo de permisos antes de probar generación
-Hoy, la cuenta `marketing.banfondesa@gmail.com` tiene permisos de **Lector** sobre la hoja central (`13GH9JD9HgHQOXwFvoKFk9hUvIEbCYLHtRRL3fTxt7eQ`). La herramienta de generación, que usa `appendRow`, **necesita permiso de Editor**. No despliegues el generador unificado para el equipo hasta que el propietario del Sheet otorgue **Editor** a Marketing, con aprobación de Tecnología y Seguridad. Esto no cambia el acceso a Analytics ni la bitácora histórica.
+### Archivos que cambian respecto al proyecto unificado actual
+- `google-apps-script/AnalyticsClient.html`: cambia paginación a **30** y mejora navegación.
+- `google-apps-script/AnalyticsPanel.html`: añade indicación visible sobre las 30 filas y ancla al título.
+- `google-apps-script/AnalyticsBackend.gs`: no exige cuenta Google al visitante; valida exclusivamente la identidad del *servidor* (`marketing.banfondesa@gmail.com`) para un despliegue `Ejecutar como: Yo`.
 
-## Instalación de prueba controlada — sin modificar la app pública existente
-1. Con la cuenta Marketing, abrir el proyecto privado **BANFONDESA – Integración GA4** donde ya se verificó la conectividad de GA4.
-2. Crear/REEMPLAZAR únicamente estos archivos en **ese proyecto privado** con los homónimos ubicados en esta carpeta `google-apps-script/`: `Code.gs` (nombrado `Código.gs` en el editor), `Index.html`, `Styles.html`, `Client.html`, `AnalyticsBackend.gs`, `AnalyticsPanel.html`, `AnalyticsClient.html`. **IMPORTANTE:** Si existen archivos `AnalyticsDashboard.gs` y `AnalyticsIndex.html` de la prueba anterior, BORRAR o comentar la función `doGet` de `AnalyticsDashboard.gs` para impedir conflictos de nombres y no usar el prototipo independiente. Más seguro: crear un **nuevo proyecto de Apps Script exclusivo** bajo Marketing y pegar los siete archivos ahí.
-3. En `appsscript.json`, utilizar `appsscript-unified.json`, con scope `spreadsheets` (edición), `analytics.readonly`, `script.external_request`, `userinfo.email`. No publicar con alcance `Anyone`.
-4. Ejecutar `verificarAplicacionUnificada` (no destructiva): debe devolver `conectado:true`, total de registros y GA4 disponible. Esta prueba **no valida permisos de escritura**.
-5. Con el acceso **Editor** habilitado y autorizado, ejecutar manualmente una prueba de creación de UTM desde la URL /dev o implementación de **prueba**, usando URL de destino y parámetros QA que el banco permita, y confirmar consecutivo, URL larga, URL corta, aparición en otra sesión y hoja. La prueba crea un registro real: **no ejecutarla sin acuerdo sobre la bitácora de pruebas**.
-6. Validar que las métricas de 7 días concuerdan con `verificarPanelUTM` y la consola GA4, y probar casos duplicados y sin actividad.
-7. Desplegar como **Ejecutar como: Yo (Marketing) / Quién tiene acceso: Solo yo**. Los 3 operadores podrán entrar únicamente si usan esa misma cuenta, sujeto a autorización institucional. Como alternativa mejor para auditoría y MFA: accesos personales con control TI. Si Google exige reautorización por scopes de escritura, confirmar.
-8. Cuando el equipo apruebe la nueva URL funcional, actualizar la redirección de GitHub Pages o el enlace oficial **en una ventana de cambio controlada**; no sustituir el generador público antes de validar todos los flujos.
+Los archivos `Code.gs`, `Index.html`, `Styles.html`, `Client.html`, `appsscript-unified.json` permanecen idénticos a la versión unificada previa. No se crea una hoja nueva ni se mueven registros.
 
-## Verificaciones estáticas realizadas
-- Archivo `Client.html` original conservado byte a byte.
-- `Code.gs` conserva funciones `createUtm`, `shortenUtm`, `listUtms`, `deleteUtm`; se añadió autenticación y función preflight.
-- `Index.html` conserva `utmForm`, `totalUtms`, `historyBody`, e incorpora panel nuevo.
-- No hay duplicados de ID HTML ni controles referenciados ausentes.
-- Una sola función `doGet` en la app unificada, si se utilizan solo sus siete archivos.
-- JS cliente y backend parsean sin errores.
-- No se usa caché de datos en el nuevo backend.
-- No existen CDN ni nuevas dependencias externas en la interfaz de analítica.
+## Acceso público por URL: implicación que debe aceptar BANFONDESA
 
-## Limitaciones pendientes de validar en entorno real
-- Permisos de Editor del Google Sheet para Marketing.
-- Ejecución de `createUtm` bajo nueva cuenta, acortamiento externo is.gd y concurrencia real.
-- Renderización visual en navegador móvil y escritorio dentro de Apps Script HTMLService.
-- Coincidencia exacta de GA4 en segmentos y usuarios activos: con dimensión `date`, la suma de usuarios activos diarios NO representa usuarios únicos del período.
-- Sin acuerdo institucional sobre compartir credenciales de una sola cuenta. Acceso `Solo yo` solo restringe la web app a la cuenta Marketing, no identifica individualmente los operadores que compartan la sesión.
+Una implementación con `Quién tiene acceso: Cualquier persona` y `Ejecutar como: Yo` permite que **cualquier persona que tenga la URL**, incluso sin cuenta Google, use el generador y consulte el histórico **y las métricas internas de GA4**. La identidad del visitante no es visible de forma fiable en Apps Script en este modo. No hay control individual, revocación por empleado ni trazabilidad individual; los permisos se ejercen como cuenta Marketing.
 
-## Reversión
-No se ha alterado el despliegue original. Si el ensayo falla, simplemente continuar utilizando la URL anterior, sin modificar la hoja ni GitHub Pages. No borrar historial ni archivos de la aplicación original.
+La aplicación no expone claves OAuth desde el código cliente, pero **sí expone métricas y nombres internos de campañas**. **No hacer público el módulo GA4 sin aprobación de Tecnología/Seguridad y del dueño de esos datos.** Opción más segura: despliegue restringido con cuentas autorizadas, o separar GA4 en un portal autenticado.
 
-## Seguridad
-Este proyecto contiene únicamente código, jamás tokens/contraseñas ni datos reales exportados de la bitácora. La aplicación maneja información bancaria interna: requiere aprobación de TI para uso compartido del login y permisos de Editor.
+## Cómo actualizar la prueba sin afectar el generador público
+
+1. Entrar al proyecto Google Apps Script existente **BANFONDESA – UTM Builder + Analytics GA4**, con `marketing.banfondesa@gmail.com`. No entrar al proyecto antiguo ni al proyecto privado anterior `BANFONDESA – Integración GA4`.
+2. En el editor, abrir `AnalyticsClient.html`, seleccionar todo y reemplazar por el archivo de esta rama; guardar.
+3. Hacer lo mismo con `AnalyticsPanel.html`.
+4. Reemplazar también `AnalyticsBackend.gs`; guardar. No tocar otros cuatro archivos.
+5. Ejecutar `verificarAplicacionUnificada` desde `Código.gs` para validar acceso a la bitácora y a GA4.
+6. Usar `Implementar → Probar implementaciones` para revisar la versión más reciente /dev bajo la cuenta propietaria. Verificar generación y lectura de la bitácora (pruebas de escritura reales solo si existe autorización para crear una UTM de QA).
+7. Si está aprobado publicar con acceso abierto: `Implementar → Administrar implementaciones → selección de la app web existente → Editar`, seleccionar **Nueva versión**, `Ejecutar como: Yo (Marketing)` y **Quién tiene acceso: Cualquier persona**, si esa opción está disponible, luego `Implementar`. Este procedimiento mantiene la URL de esa aplicación. Si la opción no aparece, la política de la cuenta puede bloquear el acceso anónimo: no eludir una restricción institucional.
+8. Abrir URL `/exec` en navegador normal y ventana InPrivate/Incógnito **sin iniciar sesión**: deben verse los cuatro módulos, 30 filas como máximo en la tabla GA4 y hasta 40 en histórico, y debe ser posible usar Anterior/Siguiente.
+9. Desde otra sesión, crear una UTM autorizada de QA y verificar que aparece en la misma hoja y bitácora del otro navegador tras actualizar/reabrir (el histórico original se consulta cada 30 segundos).
+10. **No modificar GitHub Pages hasta aprobar la prueba.** La URL de producción heredada apunta al despliegue anterior: actualizarla para apuntar al `/exec` unificado solo después de verificar el destino y respaldar la URL anterior. Esta redirección todavía está pendiente.
+
+## Pruebas hechas en desarrollo (sin tocar la hoja real)
+
+- Parseo JavaScript backend/frontend sin errores.
+- 65 registros GA4 simulados: páginas 1–30, 31–60, 61–65.
+- Filtros reducen resultados y reinician a la primera página.
+- Sesiones GA4 y registros de Sheets consultados de forma nueva en cada solicitud; sin `CacheService` de aplicación.
+- Simulación de usuario anónimo: `Session.getActiveUser().getEmail()` vacío, con `Session.getEffectiveUser()` = Marketing. Acceso permitido; otras identidades de ejecución rechazadas.
+- Generación, reintento idempotente, is.gd y consulta de bitácora simulados.
+- Código original `Client.html` idéntico al de producción inicial; se mantienen IDs y 1 solo `doGet`.
+- No hay duplicidad de IDs HTML ni referencias de DOM sin resolver.
+
+## Pruebas que todavía **NO** se han realizado
+
+- Navegador real con implementación nueva bajo múltiples equipos (anónimo y autenticado).
+- Registro/escritura real y acortador is.gd contra producción después del cambio.
+- Cotejo de cifras de GA4 por UTM con la interfaz de Analytics tras publicar.
+- Redirección desde el enlace histórico del generador, pues falta la URL /exec del unificado.
+
+## Criterio de aceptación
+No reemplazar la URL principal hasta que: (a) QA de 4 módulos en ambas ventanas, (b) conteos del Sheet coincidan, (c) botones de 30 y 40 filas operen, (d) se revise el riesgo de datos GA4 al público, (e) aprobación de propietario y Tecnología.
+
+## Referencias oficiales
+- https://developers.google.com/apps-script/guides/web
+- https://developers.google.com/apps-script/reference/base/session
+- https://developers.google.com/apps-script/concepts/deployments
